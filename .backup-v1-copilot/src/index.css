@@ -851,3 +851,85 @@ body {
 .usage-note { font-size: 10px; color: #666; font-style: italic; }
 
 .quota-text { white-space: normal; overflow-wrap: anywhere; }
+
+/* ---------- Login screen (AuthGate) ----------
+   Shown only until the user signs in. Everything else in the app is unchanged. */
+
+.auth-screen {
+  justify-content: center;
+  gap: 12px;
+}
+
+.auth-title {
+  -webkit-app-region: drag;
+  font-size: 1.05em;
+  font-weight: 600;
+  color: #fff;
+  text-align: center;
+  padding-bottom: 4px;
+}
+
+.auth-subtitle {
+  -webkit-app-region: drag;
+  font-size: 0.85em;
+  color: #999;
+  text-align: center;
+}
+
+.auth-form {
+  -webkit-app-region: no-drag;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-top: 6px;
+}
+
+.auth-form input {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  font-family: inherit;
+  font-size: 0.9em;
+  color: #eee;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 9px;
+  outline: none;
+}
+
+.auth-form input:focus { border-color: rgba(100, 108, 255, 0.6); }
+
+.auth-submit {
+  -webkit-app-region: no-drag;
+  padding: 10px 12px;
+  font-family: inherit;
+  font-size: 0.9em;
+  font-weight: 600;
+  color: #fff;
+  background-color: #4caf50;
+  border: none;
+  border-radius: 9px;
+}
+
+.auth-submit:hover { background-color: #45a049; }
+.auth-submit:disabled { opacity: 0.6; }
+
+.auth-error, .auth-notice {
+  -webkit-app-region: no-drag;
+  font-size: 0.85em;
+  padding: 9px 11px;
+  border-radius: 9px;
+  overflow-wrap: anywhere;
+}
+
+.auth-error {
+  color: #ff8a80;
+  background: rgba(244, 67, 54, 0.1);
+  border: 1px solid rgba(244, 67, 54, 0.35);
+}
+
+.auth-notice {
+  color: #ffcc80;
+  background: rgba(255, 152, 0, 0.12);
+  border: 1px solid rgba(255, 152, 0, 0.35);
+}

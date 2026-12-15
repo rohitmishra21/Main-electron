@@ -6,6 +6,7 @@ import { summariseQuota, compactNumber, makeUsageTotal, fetchOpenRouterCredits }
 import { buildSystemPrompt } from './services/aiService';
 import { estimateRequestTokens, trimTurns } from './services/tokens';
 import { shouldFailOver, nextProvider, configuredProviders } from './services/failover';
+import { SERVER_MODE } from './services/serverAi';
 
 const HISTORY_KEY = 'interview_history';
 const HISTORY_LIMIT = 100;
@@ -775,9 +776,11 @@ function App() {
            </div>
               <div className="settings">
                 <div className="keys-header">
-                  <button className="text-btn" onClick={() => setShowKeys((v) => !v)}>
-                    {showKeys ? '▾' : '▸'} API keys ({configured.length}/{PROVIDER_LIST.length} set)
-                  </button>
+                  {!SERVER_MODE && (
+                    <button className="text-btn" onClick={() => setShowKeys((v) => !v)}>
+                      {showKeys ? '▾' : '▸'} API keys ({configured.length}/{PROVIDER_LIST.length} set)
+                    </button>
+                  )}
                   {provider && (
                     <span className="provider-ok">
                       using {provider.label}
@@ -787,7 +790,7 @@ function App() {
                   )}
                 </div>
 
-                {(showKeys || configured.length === 0) && (
+                {!SERVER_MODE && (showKeys || configured.length === 0) && (
                   <div className="keys-panel">
                     {PROVIDER_LIST.map((p) => (
                       <div className="key-row" key={p.id}>
@@ -932,7 +935,7 @@ function App() {
                 </>
               ) : (
                 <button className="strip-cta" onClick={() => setShowSettings(true)}>
-                  ⚙ Add an API key to start
+                  {SERVER_MODE ? 'AI is not enabled yet. Ask the admin.' : '⚙ Add an API key to start'}
                 </button>
               )}
             </div>

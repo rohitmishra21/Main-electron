@@ -3,6 +3,7 @@
 import { streamGeminiText, streamGeminiAudio, listModels as listGeminiModels } from './gemini';
 import { streamChat, transcribeAudio, listModels as listChatModels } from './openaiCompat';
 import { compressResume, trimTurns } from './tokens';
+import { askServer, transcribeServer, fetchServerProviders } from './serverAi';
 
 export const buildSystemPrompt = (resume) => {
   // Deliberately terse. This is re-sent with EVERY question and billed against
@@ -62,44 +63,41 @@ export const geminiContents = (question, history = [], leadingParts = null) => [
 
 // Asks the provider which models this key can actually use. Model ids get
 // retired constantly, so nothing is hardcoded in the request path.
-export const listModels = (provider, apiKey, onQuota) => (
-  provider.kind === 'gemini'
-    ? listGeminiModels(provider, apiKey, onQuota)
-    : listChatModels(provider, apiKey, onQuota)
-);
-
-export const streamTextResponse = (provider, apiKey, model, resume, question, options = {}) => {
-  const systemPrompt = buildSystemPrompt(resume);
-  const history = trimTurns(options.history);
-
-  if (provider.kind === 'gemini') {
-    return streamGeminiText(provider, apiKey, model, systemPrompt, question, options);
-  }
-  return streamChat(provider, apiKey, model, chatMessages(systemPrompt, question, history), options);
+// The admin chooses the model for each provider on the server, so the list
+// is that one model, as the server reports it.
+export const listModels = async (provider) => {
+  const enabled = await fetchServerProviders();
+  return enabled.filter((p) => p.id === provider.id).map((p) => p.model);
 };
 
+// Answers come from the server. It holds the provider keys and handles fallback.
+export const streamTextResponse = (provider, apiKey, model, resume, question, options = {}) => askServer({
+  providerId: provider.id,
+  question,
+  history: trimTurns(options.history),
+  resume,
+  signal: options.signal,
+  onDelta: options.onDelta,
+  onTruncated: options.onTruncated,
+  onQuota: options.onQuota,
+});
+
 export const streamAudioResponse = async (provider, apiKey, model, resume, audioBlob, options = {}) => {
-  const systemPrompt = buildSystemPrompt(resume);
+  // Transcribe on the server first, so the question box fills in before the
+  // answer starts, then answer that transcript.
+  const question = await transcribeServer(audioBlob, options.signal);
+  if (!question) throw new Error('Could not hear anything in that recording.');
+  options.onQuestion?.(question);
 
-  // Gemini takes the audio and produces the answer in one call.
-  if (provider.audio === 'inline') {
-    return streamGeminiAudio(provider, apiKey, model, systemPrompt, audioBlob, options);
-  }
-
-  // Groq: transcribe first, then answer. The transcript is known up front, so
-  // the question box fills in before a single answer token arrives.
-  if (provider.audio === 'transcribe') {
-    const question = await transcribeAudio(provider, apiKey, audioBlob, options);
-    options.onQuestion?.(question);
-    const answer = await streamChat(
-      provider,
-      apiKey,
-      model,
-      chatMessages(systemPrompt, question, trimTurns(options.history)),
-      options,
-    );
-    return { question, answer };
-  }
-
-  throw new Error(`${provider.label} has no free speech-to-text. Use a Gemini or Groq key for voice, or type the question instead.`);
+  const answer = await askServer({
+    providerId: provider.id,
+    question,
+    history: trimTurns(options.history),
+    resume,
+    signal: options.signal,
+    onDelta: options.onDelta,
+    onTruncated: options.onTruncated,
+    onQuota: options.onQuota,
+  });
+  return { question, answer };
 };
