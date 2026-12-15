@@ -1,7 +1,14 @@
 // Talks to the interview-practice server for login and access checks.
 // Only a session token is kept on this PC. Provider API keys are not handled here.
 
-export const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/$/, '');
+// Dev (npm run dev) talks to a local server; a built app (npm run dist)
+// talks to the hosted server. VITE_API_URL overrides both.
+const PRODUCTION_API_URL = 'https://electron-tja0.onrender.com';
+const DEV_API_URL = 'http://localhost:5000';
+
+export const API_URL = (
+  import.meta.env.VITE_API_URL || (import.meta.env.DEV ? DEV_API_URL : PRODUCTION_API_URL)
+).replace(/\/$/, '');
 
 const SESSION_KEY = 'copilot_session';
 
