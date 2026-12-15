@@ -1,0 +1,853 @@
+/* ---------------------------------------------------------------
+   Layout model
+   - The window is frameless, so ONLY the header is a drag region.
+     A body-wide drag region swallows the window's resize edges and
+     makes the window impossible to grab and resize.
+   - Exactly ONE scrolling region (.content-area). The page itself
+     never scrolls, so the header and controls stay put.
+   - html/body/#root are all full height so the card fills the window
+     at any size instead of floating centered.
+   --------------------------------------------------------------- */
+
+html, body, #root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  font-family: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background: transparent;
+  color: #e0e0e0;
+  overflow: hidden;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+/* Arrow cursor everywhere: no hand, text (I-beam), or resize cursors. */
+*, *::before, *::after {
+  cursor: default !important;
+}
+
+.app-container {
+  position: relative;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 14px 16px 18px;
+  background: rgba(20, 20, 20, 0.93);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 14px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+}
+
+/* ---------- Header: fixed, and the only place you can drag ---------- */
+
+.header {
+  flex: 0 0 auto;
+  -webkit-app-region: drag;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+.header h2 {
+  margin: 0;
+  font-size: 1em;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #fff;
+}
+
+.header-actions {
+  -webkit-app-region: no-drag;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.icon-btn, .close-btn {
+  -webkit-app-region: no-drag;
+  background: none;
+  border: none;
+  color: #999;
+  padding: 3px 5px;
+  font-size: 13px;
+  line-height: 1;
+  border-radius: 6px;
+}
+
+.close-btn { font-size: 20px; }
+.icon-btn:hover, .close-btn:hover { color: #fff; background: rgba(255, 255, 255, 0.08); }
+
+/* ---------- Fixed control block ---------- */
+
+.settings {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 10px;
+  min-width: 0;
+}
+
+.settings input, .settings textarea {
+  -webkit-app-region: no-drag;
+  width: 100%;
+  min-width: 0;
+  padding: 9px 11px;
+  font-family: inherit;
+  font-size: 0.85em;
+  color: #eee;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 9px;
+  outline: none;
+}
+
+.settings textarea {
+  resize: vertical;
+  max-height: 40vh;
+  line-height: 1.45;
+}
+
+.settings input:focus, .settings textarea:focus {
+  border-color: rgba(100, 108, 255, 0.6);
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.resume-meta {
+  -webkit-app-region: no-drag;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  color: #777;
+}
+
+.status-area {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.listen-btn, .clipboard-btn {
+  -webkit-app-region: no-drag;
+  flex: 1 1 130px;
+  min-width: 0;
+  padding: 10px 12px;
+  font-family: inherit;
+  font-size: 0.82em;
+  font-weight: 600;
+  color: #fff;
+  border: none;
+  border-radius: 9px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.listen-btn { background-color: #4caf50; }
+.clipboard-btn { background-color: #2196f3; }
+.listen-btn:hover { background-color: #45a049; }
+.clipboard-btn:hover { background-color: #1e88e5; }
+.listen-btn.active { background-color: #e53935; }
+.clipboard-btn.active { background-color: #1565c0; }
+
+.listen-btn:disabled, .clipboard-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* ---------- The one and only scroll region ---------- */
+
+.content-area {
+  flex: 1 1 auto;
+  min-height: 0;           /* required, or a flex child refuses to scroll */
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-app-region: no-drag;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-right: 4px;
+}
+
+.content-area::-webkit-scrollbar { width: 7px; }
+.content-area::-webkit-scrollbar-track { background: transparent; }
+.content-area::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: 4px;
+}
+.content-area::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.3); }
+
+/* ---------- Text blocks ---------- */
+
+.transcript-box, .answer-box {
+  min-width: 0;
+  padding: 12px 14px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 11px;
+}
+
+.answer-box {
+  border-color: rgba(100, 108, 255, 0.3);
+  background: rgba(100, 108, 255, 0.06);
+}
+
+.transcript-box h4, .answer-box h4 {
+  margin: 0 0 7px 0;
+  font-size: 10px;
+  font-weight: 600;
+  color: #8a8a8a;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.transcript-box p {
+  margin: 0;
+  font-size: 0.88em;
+  line-height: 1.5;
+  color: #ccc;
+  font-style: italic;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.answer-box p {
+  margin: 0 0 8px 0;
+  font-size: 0.95em;
+  line-height: 1.6;
+  color: #fff;
+  font-weight: 500;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.answer-box p:last-child { margin-bottom: 0; }
+
+.loader {
+  font-size: 0.85em;
+  color: #a8b1ff;
+  font-style: italic;
+}
+
+/* ---------- Code blocks ---------- */
+
+.code-block {
+  position: relative;
+  min-width: 0;
+  margin: 8px 0;
+}
+
+.code-block pre {
+  margin: 0;
+  padding: 11px 13px;
+  max-width: 100%;
+  overflow-x: auto;          /* long lines scroll here, not on the page */
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 9px;
+}
+
+.code-block code {
+  font-family: 'Consolas', 'Fira Code', monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #a5d6a7;
+  white-space: pre;
+}
+
+.code-block pre::-webkit-scrollbar { height: 6px; }
+.code-block pre::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 3px;
+}
+
+.copy-btn {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  -webkit-app-region: no-drag;
+  background: rgba(255, 255, 255, 0.12);
+  border: none;
+  color: #ccc;
+  border-radius: 5px;
+  padding: 3px 8px;
+  font-size: 10px;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.code-block:hover .copy-btn { opacity: 1; }
+.copy-btn:hover { background: rgba(255, 255, 255, 0.22); color: #fff; }
+
+/* ---------- Streaming caret ---------- */
+
+.streaming > p:last-of-type::after,
+.streaming > div:last-child p:last-of-type::after {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 1em;
+  margin-left: 3px;
+  vertical-align: text-bottom;
+  background: #a8b1ff;
+  animation: caret-blink 1s step-end infinite;
+}
+
+@keyframes caret-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+/* ---------- Status / errors ---------- */
+
+.warning-box {
+  flex: 0 0 auto;
+  -webkit-app-region: no-drag;
+  background: rgba(255, 152, 0, 0.12);
+  border: 1px solid rgba(255, 152, 0, 0.35);
+  color: #ffcc80;
+  border-radius: 9px;
+  padding: 7px 11px;
+  font-size: 11px;
+  margin-bottom: 9px;
+  overflow-wrap: anywhere;
+}
+
+.error-box {
+  -webkit-app-region: no-drag;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+  padding: 11px 13px;
+  background: rgba(244, 67, 54, 0.1);
+  border: 1px solid rgba(244, 67, 54, 0.35);
+  border-radius: 11px;
+}
+
+.error-box p {
+  margin: 0;
+  min-width: 0;
+  font-size: 0.8em;
+  color: #ff8a80;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.retry-btn {
+  -webkit-app-region: no-drag;
+  flex-shrink: 0;
+  background: rgba(244, 67, 54, 0.2);
+  border: 1px solid rgba(244, 67, 54, 0.4);
+  color: #ffcdd2;
+  border-radius: 7px;
+  padding: 5px 11px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.retry-btn:hover { background: rgba(244, 67, 54, 0.35); }
+
+.text-btn {
+  -webkit-app-region: no-drag;
+  background: none;
+  border: none;
+  color: #a8b1ff;
+  font-family: inherit;
+  font-size: 11px;
+  padding: 0;
+  white-space: nowrap;
+}
+
+.text-btn:hover { text-decoration: underline; }
+
+/* ---------- History ---------- */
+
+.history-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.history-header h3 {
+  margin: 0;
+  font-size: 0.9em;
+  color: #ddd;
+}
+
+.history-item {
+  min-width: 0;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.time-badge {
+  font-size: 10px;
+  color: #666;
+  margin-bottom: 5px;
+}
+
+/* ---------- Resize grip ----------
+   A frameless transparent window has no OS resize border to grab, so the
+   grip drives win.setBounds() over IPC. Sits above everything, bottom-right. */
+
+.resize-grip {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 18px;
+  height: 18px;
+  -webkit-app-region: no-drag;
+  z-index: 20;
+  background:
+    linear-gradient(135deg, transparent 0 46%, rgba(255,255,255,0.35) 46% 54%, transparent 54%),
+    linear-gradient(135deg, transparent 0 70%, rgba(255,255,255,0.28) 70% 78%, transparent 78%);
+  border-bottom-right-radius: 13px;
+}
+
+.hint-box {
+  -webkit-app-region: no-drag;
+  padding: 7px 10px;
+  font-size: 11px;
+  line-height: 1.45;
+  color: #a8b1ff;
+  background: rgba(100, 108, 255, 0.08);
+  border: 1px solid rgba(100, 108, 255, 0.25);
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+
+.hint-box b { color: #c5cbff; }
+
+/* ---------- Provider selector ---------- */
+
+.provider-row {
+  -webkit-app-region: no-drag;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.provider-select {
+  -webkit-app-region: no-drag;
+  flex-shrink: 0;
+  padding: 5px 8px;
+  font-family: inherit;
+  font-size: 11px;
+  color: #ddd;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 7px;
+  outline: none;
+}
+
+.provider-select option { background: #1c1c1c; color: #ddd; }
+
+.provider-ok, .provider-bad {
+  font-size: 11px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.provider-ok { color: #81c784; }
+.provider-bad { color: #ffb74d; }
+
+.model-select {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 70%;
+}
+
+.partial-tag {
+  margin-top: 8px;
+  font-size: 11px;
+  color: #ffb74d;
+}
+
+/* ---------- Stop button, mic level, follow-up context ---------- */
+
+.stop-btn {
+  -webkit-app-region: no-drag;
+  float: right;
+  background: rgba(244, 67, 54, 0.22);
+  border: 1px solid rgba(244, 67, 54, 0.45);
+  color: #ffcdd2;
+  border-radius: 6px;
+  padding: 2px 9px;
+  font-size: 10px;
+  font-family: inherit;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.stop-btn:hover { background: rgba(244, 67, 54, 0.38); color: #fff; }
+
+.level-row {
+  flex: 0 0 auto;
+  -webkit-app-region: no-drag;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.level-track {
+  flex: 1 1 auto;
+  height: 5px;
+  min-width: 0;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.level-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #4caf50, #a5d6a7);
+  border-radius: 3px;
+  transition: width 0.08s linear;
+}
+
+.level-label {
+  flex-shrink: 0;
+  font-size: 10px;
+  color: #888;
+}
+
+.context-row {
+  flex: 0 0 auto;
+  -webkit-app-region: no-drag;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding: 5px 10px;
+  font-size: 11px;
+  color: #a8b1ff;
+  background: rgba(100, 108, 255, 0.08);
+  border: 1px solid rgba(100, 108, 255, 0.2);
+  border-radius: 8px;
+}
+
+/* ---------- Quota / usage readout ---------- */
+
+.quota-row {
+  -webkit-app-region: no-drag;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 5px 9px;
+  font-size: 11px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+}
+
+.quota-icon { flex-shrink: 0; font-size: 9px; }
+
+.quota-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.quota-ok       { color: #81c784; background: rgba(76, 175, 80, 0.08);  border-color: rgba(76, 175, 80, 0.2); }
+.quota-low      { color: #ffcc80; background: rgba(255, 152, 0, 0.1);   border-color: rgba(255, 152, 0, 0.3); }
+.quota-critical { color: #ff8a80; background: rgba(244, 67, 54, 0.12);  border-color: rgba(244, 67, 54, 0.4); }
+.quota-none     { color: #888; }
+
+/* ---------- Multi-provider key panel ---------- */
+
+.keys-header {
+  -webkit-app-region: no-drag;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.keys-panel {
+  -webkit-app-region: no-drag;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 9px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 9px;
+}
+
+.key-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.key-pick {
+  -webkit-app-region: no-drag;
+  flex: 0 0 88px;
+  padding: 6px 4px;
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 600;
+  color: #999;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.key-pick:disabled { opacity: 0.35; cursor: default; }
+.key-pick:not(:disabled):hover { color: #fff; border-color: rgba(100, 108, 255, 0.4); }
+
+.key-pick.active {
+  color: #fff;
+  background: rgba(100, 108, 255, 0.28);
+  border-color: rgba(100, 108, 255, 0.6);
+}
+
+.key-row input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 6px 9px;
+  font-family: inherit;
+  font-size: 11px;
+  color: #eee;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 6px;
+  outline: none;
+}
+
+.key-row input:focus { border-color: rgba(100, 108, 255, 0.6); }
+
+.keys-hint {
+  font-size: 10px;
+  line-height: 1.45;
+  color: #777;
+}
+
+/* ---------- Always-visible status strip ----------
+   Replaces the 334px settings block that used to push the answer into a
+   176px sliver at the bottom of a 700px window. */
+
+.status-strip {
+  flex: 0 0 auto;
+  -webkit-app-region: no-drag;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  margin-bottom: 9px;
+  padding: 6px 10px;
+  font-size: 11px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+}
+
+.dot { flex-shrink: 0; width: 7px; height: 7px; border-radius: 50%; background: #4caf50; }
+.dot-low { background: #ff9800; }
+.dot-critical { background: #f44336; }
+.dot-none, .dot-ok { background: #4caf50; }
+
+.strip-model {
+  flex-shrink: 0;
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #ddd;
+}
+
+.strip-model b { color: #fff; font-weight: 600; }
+.strip-sep { margin: 0 4px; color: #666; }
+
+.strip-quota {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #999;
+  text-align: right;
+}
+
+.strip-bar {
+  flex: 0 0 46px;
+  height: 5px;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.strip-bar-fill { display: block; height: 100%; border-radius: 3px; background: #4caf50; }
+.bar-low { background: #ff9800; }
+.bar-critical { background: #f44336; }
+
+.strip-cta {
+  -webkit-app-region: no-drag;
+  background: none;
+  border: none;
+  color: #a8b1ff;
+  font-family: inherit;
+  font-size: 11px;
+  padding: 0;
+}
+
+.icon-btn.on { color: #a8b1ff; background: rgba(100, 108, 255, 0.15); }
+
+/* ---------- Loader that cannot be missed ---------- */
+
+.loader {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 0;
+  font-size: 0.9em;
+  color: #a8b1ff;
+  font-style: normal;
+}
+
+.spinner {
+  flex-shrink: 0;
+  width: 15px;
+  height: 15px;
+  border: 2px solid rgba(168, 177, 255, 0.25);
+  border-top-color: #a8b1ff;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.loader b { color: #fff; font-weight: 600; }
+
+.loader-dots i { font-style: normal; animation: blink 1.4s infinite both; }
+.loader-dots i:nth-child(2) { animation-delay: 0.2s; }
+.loader-dots i:nth-child(3) { animation-delay: 0.4s; }
+
+@keyframes blink { 0%, 80%, 100% { opacity: 0; } 40% { opacity: 1; } }
+
+/* ---------- Usage readout: one number that matters, detail on demand ---------- */
+
+.status-strip {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+}
+
+.strip-top {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.strip-usage {
+  -webkit-app-region: no-drag;
+  margin-left: auto;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: none;
+  border: none;
+  padding: 0;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  color: #e0e0e0;
+}
+
+.strip-usage:hover { color: #fff; }
+.strip-caret { color: #777; font-size: 9px; }
+
+/* Wraps instead of truncating -- the old line was cut off mid-sentence. */
+.strip-sub {
+  font-size: 10px;
+  line-height: 1.45;
+  color: #888;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.usage-bar {
+  height: 4px;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.usage-fill {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  transition: width 0.3s ease;
+}
+
+.bar-ok { background: #4caf50; }
+.bar-low { background: #ff9800; }
+.bar-critical { background: #f44336; }
+
+.usage-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 3px;
+  padding-top: 7px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.usage-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 10px;
+  min-width: 0;
+}
+
+.usage-row-label { flex: 0 0 68px; color: #aaa; }
+
+.usage-row-bar {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.usage-row-num { flex-shrink: 0; color: #888; font-variant-numeric: tabular-nums; }
+
+.usage-note { font-size: 10px; color: #666; font-style: italic; }
+
+.quota-text { white-space: normal; overflow-wrap: anywhere; }

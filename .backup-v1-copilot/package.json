@@ -1,0 +1,44 @@
+{
+  "name": "electron-desktop-app",
+  "version": "1.2.0",
+  "description": "Real-time interview copilot: multi-provider streaming answers with quota visibility and automatic failover",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "concurrently \"vite --port 5199 --strictPort\" \"wait-on tcp:5199 && electron .\"",
+    "dev:vite": "vite --port 5199 --strictPort",
+    "dev:electron": "electron .",
+    "build": "vite build",
+    "dist": "vite build && electron-builder --config.directories.output=C:/builds/interview-copilot"
+  },
+  "build": {
+    "appId": "com.interviewcopilot.app",
+    "files": [
+      "dist/**/*",
+      "main.js",
+      "preload.js",
+      "package.json"
+    ],
+    "win": {
+      "target": "nsis"
+    },
+    "directories": {
+      "output": "dist-electron"
+    }
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.2.1",
+    "concurrently": "^8.2.2",
+    "electron": "^29.1.0",
+    "electron-builder": "^24.13.3",
+    "vite": "^5.1.5",
+    "wait-on": "^7.2.0"
+  }
+}
